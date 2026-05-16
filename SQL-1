@@ -1,0 +1,209 @@
+-- CREATE DATABASE
+CREATE OR REPLACE DATABASE RETAIL_DWH;
+
+-- USE DATABASE
+USE DATABASE RETAIL_DWH;
+
+-- CREATE SCHEMA
+CREATE OR REPLACE SCHEMA RETAIL_ANALYTICS;
+
+-- USE SCHEMA
+USE SCHEMA RETAIL_ANALYTICS;
+
+---------------------------------------------------
+-- CUSTOMER TABLE
+---------------------------------------------------
+CREATE OR REPLACE TABLE CUSTOMERS (
+    CUSTOMER_ID INT,
+    CUSTOMER_NAME STRING,
+    CITY STRING,
+    STATE STRING,
+    COUNTRY STRING,
+    PHONE STRING
+);
+
+---------------------------------------------------
+-- PRODUCT TABLE
+---------------------------------------------------
+CREATE OR REPLACE TABLE PRODUCTS (
+    PRODUCT_ID INT,
+    PRODUCT_NAME STRING,
+    CATEGORY STRING,
+    BRAND STRING,
+    PRICE NUMBER(10,2)
+);
+
+---------------------------------------------------
+-- BRANCH TABLE
+---------------------------------------------------
+CREATE OR REPLACE TABLE BRANCHES (
+    BRANCH_ID INT,
+    BRANCH_LOCATION STRING,
+    MANAGER_NAME STRING
+);
+
+---------------------------------------------------
+-- SALES TABLE
+---------------------------------------------------
+CREATE OR REPLACE TABLE SALES (
+    TRANSACTION_ID INT,
+    CUSTOMER_ID INT,
+    PRODUCT_ID INT,
+    BRANCH_ID INT,
+    SALES_DATE DATE,
+    QUANTITY INT,
+    SALES_AMOUNT NUMBER(10,2),
+    PROFIT_AMOUNT NUMBER(10,2),
+    PAYMENT_MODE STRING
+);
+
+---------------------------------------------------
+-- FRAUD ALERT TABLE
+---------------------------------------------------
+CREATE OR REPLACE TABLE FRAUD_ALERTS (
+    ALERT_ID INT,
+    TRANSACTION_ID INT,
+    CUSTOMER_ID INT,
+    FRAUD_SCORE INT,
+    STATUS STRING
+);
+
+---------------------------------------------------
+-- INSERT SAMPLE DATA INTO CUSTOMERS
+---------------------------------------------------
+INSERT INTO CUSTOMERS VALUES
+(101,'Arun','Chennai','Tamil Nadu','India','9876543210'),
+(102,'Vijay','Bangalore','Karnataka','India','9876543211'),
+(103,'Rahul','Mumbai','Maharashtra','India','9876543212');
+
+---------------------------------------------------
+-- INSERT SAMPLE DATA INTO PRODUCTS
+---------------------------------------------------
+INSERT INTO PRODUCTS VALUES
+(1,'Mobile','Electronics','Samsung',25000),
+(2,'Headphones','Accessories','Boat',2000),
+(3,'Smart Watch','Wearables','Apple',35000),
+(4,'Keyboard','Accessories','Dell',1500),
+(5,'Speaker','Electronics','Sony',5000);
+
+---------------------------------------------------
+-- INSERT SAMPLE DATA INTO BRANCHES
+---------------------------------------------------
+INSERT INTO BRANCHES VALUES
+(1,'Chennai','Kumar'),
+(2,'Bangalore','Raj'),
+(3,'Delhi','Anil'),
+(4,'Mumbai','Suresh'),
+(5,'Hyderabad','Ravi');
+
+---------------------------------------------------
+-- INSERT SAMPLE DATA INTO SALES
+---------------------------------------------------
+INSERT INTO SALES VALUES
+(1001,101,1,1,'2025-01-10',2,50000,5000,'UPI'),
+(1002,102,2,2,'2025-01-11',5,10000,1500,'Cash'),
+(1003,103,3,3,'2025-01-12',1,35000,4000,'Card'),
+(1004,101,5,4,'2025-01-13',3,15000,2000,'Net Banking'),
+(1005,102,4,5,'2025-01-14',4,6000,800,'UPI');
+
+---------------------------------------------------
+-- INSERT SAMPLE DATA INTO FRAUD ALERTS
+---------------------------------------------------
+INSERT INTO FRAUD_ALERTS VALUES
+(1,1001,101,95,'Pending'),
+(2,1002,102,85,'Under Review'),
+(3,1003,103,73,'Pending');
+
+---------------------------------------------------
+-- KPI QUERIES FOR DASHBOARD
+---------------------------------------------------
+
+-- TOTAL SALES
+SELECT SUM(SALES_AMOUNT) AS TOTAL_SALES
+FROM SALES;
+
+-- TOTAL PROFIT
+SELECT SUM(PROFIT_AMOUNT) AS TOTAL_PROFIT
+FROM SALES;
+
+-- TOTAL TRANSACTIONS
+SELECT COUNT(TRANSACTION_ID) AS TOTAL_TRANSACTIONS
+FROM SALES;
+
+-- TOTAL CUSTOMERS
+SELECT COUNT(DISTINCT CUSTOMER_ID) AS TOTAL_CUSTOMERS
+FROM CUSTOMERS;
+
+-- TOTAL FRAUD ALERTS
+SELECT COUNT(ALERT_ID) AS TOTAL_FRAUD_ALERTS
+FROM FRAUD_ALERTS;
+
+---------------------------------------------------
+-- SALES TREND OVER TIME
+---------------------------------------------------
+SELECT 
+    YEAR(SALES_DATE) AS YEAR,
+    SUM(SALES_AMOUNT) AS TOTAL_SALES
+FROM SALES
+GROUP BY YEAR(SALES_DATE)
+ORDER BY YEAR;
+
+---------------------------------------------------
+-- SALES BY CATEGORY
+---------------------------------------------------
+SELECT 
+    P.CATEGORY,
+    SUM(S.SALES_AMOUNT) AS TOTAL_SALES
+FROM SALES S
+JOIN PRODUCTS P
+ON S.PRODUCT_ID = P.PRODUCT_ID
+GROUP BY P.CATEGORY;
+
+---------------------------------------------------
+-- TOP 5 PRODUCTS BY SALES
+---------------------------------------------------
+SELECT 
+    P.PRODUCT_NAME,
+    SUM(S.SALES_AMOUNT) AS TOTAL_SALES
+FROM SALES S
+JOIN PRODUCTS P
+ON S.PRODUCT_ID = P.PRODUCT_ID
+GROUP BY P.PRODUCT_NAME
+ORDER BY TOTAL_SALES DESC
+LIMIT 5;
+
+---------------------------------------------------
+-- SALES BY BRANCH
+---------------------------------------------------
+SELECT 
+    B.BRANCH_LOCATION,
+    SUM(S.SALES_AMOUNT) AS TOTAL_SALES
+FROM SALES S
+JOIN BRANCHES B
+ON S.BRANCH_ID = B.BRANCH_ID
+GROUP BY B.BRANCH_LOCATION
+ORDER BY TOTAL_SALES DESC;
+
+---------------------------------------------------
+-- PAYMENT MODE DISTRIBUTION
+---------------------------------------------------
+SELECT 
+    PAYMENT_MODE,
+    SUM(SALES_AMOUNT) AS TOTAL_SALES
+FROM SALES
+GROUP BY PAYMENT_MODE;
+
+---------------------------------------------------
+-- FRAUD ALERT DETAILS
+---------------------------------------------------
+SELECT 
+    F.TRANSACTION_ID,
+    F.CUSTOMER_ID,
+    F.FRAUD_SCORE,
+    F.STATUS,
+    P.BRAND
+FROM FRAUD_ALERTS F
+JOIN SALES S
+ON F.TRANSACTION_ID = S.TRANSACTION_ID
+JOIN PRODUCTS P
+ON S.PRODUCT_ID = P.PRODUCT_ID;
